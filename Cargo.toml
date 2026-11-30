@@ -1,6 +1,6 @@
 [package]
 name = "mlab-scw"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "CLI over the Scaleway API, built as a base for read-only cloud posture audits"
 license = "MIT"
