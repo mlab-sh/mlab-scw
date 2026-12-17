@@ -1,26 +1,26 @@
 class MlabScw < Formula
   desc "CLI over the Scaleway API, for read-only cloud posture audits"
   homepage "https://github.com/mlab-sh/mlab-scw"
-  version "1.0.1"
+  version "1.0.2"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/mlab-sh/mlab-scw/releases/download/v#{version}/mlab-scw-#{version}-aarch64-apple-darwin.tar.gz"
-      sha256 "d71d00e7cd0703bf5f00d2c7465918af27250a50edcdfb03623d0697cf24339e"
+      sha256 "3b8ef35b13de960355c0ff97e1df9532287d12fc0403e831aafc3a05d0edf9c6"
     else
       url "https://github.com/mlab-sh/mlab-scw/releases/download/v#{version}/mlab-scw-#{version}-x86_64-apple-darwin.tar.gz"
-      sha256 "848499c35e2a7d66f10f99bc3ecb5058ff790edfdb8802d036998c2be4a20126"
+      sha256 "46805dbd6853b45069e8e861a85c0427e1db73cc63390d9c15b247afc057f63c"
     end
   end
 
   on_linux do
     if Hardware::CPU.intel?
       url "https://github.com/mlab-sh/mlab-scw/releases/download/v#{version}/mlab-scw-#{version}-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "45ca9326cfe567000d1da72928b25e06a9df377dcd37238cb4e7a08d5f239429"
+      sha256 "00ee71158da2088c634903584de00aeabfb5dddd5aea7052f5f2014d190675e7"
     elsif Hardware::CPU.arm?
       url "https://github.com/mlab-sh/mlab-scw/releases/download/v#{version}/mlab-scw-#{version}-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "ac48795f8fe1cb7eb9fcf2e32f7ac033668e4ec55c3189b08522ff9e6d15796f"
+      sha256 "a3252dbe067c9dd0ebdfc66a10240e3ef699449fb3884432358479c376e6bc7f"
     end
   end
 
