@@ -128,7 +128,9 @@ fn one_lookup_is_planned_per_product_however_many_instances_run_it() {
 // ---- the grading ------------------------------------------------------------
 
 #[test]
-fn only_advisories_whose_range_covers_the_version_are_reported() {
+fn a_major_only_version_is_not_graded_and_says_so() {
+    // `PostgreSQL-14` names a major, not a release: padded to 14.0 it matched
+    // every 14.x range, KEV included, and fixed releases read as exploited.
     let sweep = vec![got(
         "rdb",
         "instances",
@@ -136,6 +138,31 @@ fn only_advisories_whose_range_covers_the_version_are_reported() {
         vec![json!({"id": "d1", "name": "app", "engine": "PostgreSQL-14"})],
     )];
     let c = components(&sweep);
+    let k = vec![corpus(
+        "cpe:2.3:a:postgresql:postgresql",
+        vec![advisory("CVE-2026-2", "14.0", "14.9", 9.8, true)],
+    )];
+    assert!(audit(&c, &k, &sweep).is_empty());
+    let gaps = coverage(&c, &k);
+    assert_eq!(gaps.len(), 1);
+    assert!(gaps[0].contains("`PostgreSQL-14`"), "{}", gaps[0]);
+    assert!(gaps[0].contains("not graded"), "{}", gaps[0]);
+}
+
+/// Components as the grading sees them once the release is known.
+fn postgres(version: &str) -> Vec<Component> {
+    vec![Component {
+        software: "postgresql",
+        subject: "app (fr-par)".into(),
+        version: version.into(),
+        check: "rdb.instances.known-cve",
+    }]
+}
+
+#[test]
+fn only_advisories_whose_range_covers_the_version_are_reported() {
+    let sweep = vec![];
+    let c = postgres("14.2");
     let k = vec![corpus(
         "cpe:2.3:a:postgresql:postgresql",
         vec![
@@ -153,13 +180,8 @@ fn only_advisories_whose_range_covers_the_version_are_reported() {
 
 #[test]
 fn something_being_exploited_now_outranks_something_merely_severe() {
-    let sweep = vec![got(
-        "rdb",
-        "instances",
-        "fr-par",
-        vec![json!({"id": "d1", "name": "app", "engine": "PostgreSQL-14"})],
-    )];
-    let c = components(&sweep);
+    let sweep = vec![];
+    let c = postgres("14.2");
 
     let severe = vec![corpus(
         "cpe:2.3:a:postgresql:postgresql",
@@ -182,13 +204,8 @@ fn something_being_exploited_now_outranks_something_merely_severe() {
 
 #[test]
 fn a_version_nothing_covers_produces_no_finding() {
-    let sweep = vec![got(
-        "rdb",
-        "instances",
-        "fr-par",
-        vec![json!({"id": "d1", "name": "app", "engine": "PostgreSQL-17"})],
-    )];
-    let c = components(&sweep);
+    let sweep = vec![];
+    let c = postgres("17.2");
     let k = vec![corpus(
         "cpe:2.3:a:postgresql:postgresql",
         vec![advisory("CVE-2026-1", "13.0", "13.9", 9.8, false)],
@@ -238,14 +255,14 @@ fn a_corpus_that_could_not_be_fetched_says_so_rather_than_reading_as_clean() {
 #[test]
 fn a_partial_read_of_a_large_corpus_is_declared() {
     let sweep = vec![got(
-        "rdb",
-        "instances",
-        "fr-par",
-        vec![json!({"id": "d1", "name": "app", "engine": "MySQL-8"})],
+        "redis",
+        "clusters",
+        "fr-par-1",
+        vec![json!({"id": "r1", "name": "cache", "version": "7.0.5"})],
     )];
     let c = components(&sweep);
     let big = vec![Corpus {
-        cpe: "cpe:2.3:a:oracle:mysql".into(),
+        cpe: "cpe:2.3:a:redis:redis".into(),
         items: vec![json!({"id": "CVE-1", "cpe_matches": []})],
         total: 1328,
         cached: true,

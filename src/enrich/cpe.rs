@@ -23,6 +23,10 @@ pub struct Software {
     pub label: &'static str,
     /// `vendor:product`, the part of a CPE 2.3 name that identifies the thing.
     pub cpe: &'static str,
+    /// How many version components a release has. A version reported with
+    /// fewer (`PostgreSQL-14`, `MySQL-8`) does not say which release runs, and
+    /// is never graded: padding it to `14.0` would match every 14.x range.
+    pub min_parts: usize,
 }
 
 /// Everything a Scaleway account can be running that the corpus knows about.
@@ -36,31 +40,37 @@ pub static SOFTWARE: &[Software] = &[
         key: "kubernetes",
         label: "Kubernetes",
         cpe: "cpe:2.3:a:kubernetes:kubernetes",
+        min_parts: 3,
     },
     Software {
         key: "postgresql",
         label: "PostgreSQL",
         cpe: "cpe:2.3:a:postgresql:postgresql",
+        min_parts: 2,
     },
     Software {
         key: "mysql",
         label: "MySQL",
         cpe: "cpe:2.3:a:oracle:mysql",
+        min_parts: 3,
     },
     Software {
         key: "redis",
         label: "Redis",
         cpe: "cpe:2.3:a:redis:redis",
+        min_parts: 3,
     },
     Software {
         key: "kafka",
         label: "Apache Kafka",
         cpe: "cpe:2.3:a:apache:kafka",
+        min_parts: 3,
     },
     Software {
         key: "opensearch",
         label: "OpenSearch",
         cpe: "cpe:2.3:a:amazon:opensearch",
+        min_parts: 3,
     },
 ];
 
@@ -134,7 +144,8 @@ pub fn cmp(a: &[u64], b: &[u64]) -> Ordering {
 ///
 /// An entry is either an exact version in the CPE name itself, or a range
 /// expressed by up to four bounds. An entry with neither — a bare `*` and no
-/// bounds — means every version of the product is affected.
+/// bounds — names the product without saying which versions, so it decides
+/// nothing about a concrete version and is not a finding.
 pub fn affected(version: &[u64], entry: &Value) -> bool {
     if version.is_empty() {
         return false;
@@ -188,8 +199,8 @@ pub fn affected(version: &[u64], entry: &Value) -> bool {
         }
     }
 
-    // No pinned version and no bounds: the whole product is named.
-    bounded || criteria.split(':').nth(5).is_some_and(|v| v == "*")
+    // No pinned version and no bounds: the product is named, no range is.
+    bounded
 }
 
 /// Whether an advisory affects `version` of the product named by `cpe`.
@@ -311,11 +322,12 @@ mod tests {
     }
 
     #[test]
-    fn a_product_named_with_no_bounds_at_all_affects_every_version() {
+    fn a_product_named_with_no_bounds_at_all_decides_nothing() {
+        // A bare `*` names the product, not a range: reporting it against every
+        // version is how a patched release reads as exploitable.
         let entry = json!({"criteria": "cpe:2.3:a:redis:redis:*:*:*:*:*:*:*:*",
                            "vulnerable": true});
-        assert!(affected(&parse("1.0"), &entry));
-        assert!(affected(&parse("99.0"), &entry));
+        assert!(!affected(&parse("7.2.4"), &entry));
     }
 
     #[test]

@@ -149,6 +149,10 @@ pub fn audit(components: &[Component], corpora: &[Corpus], fetched: &[Fetched]) 
         let Some(software) = cpe::software(c.software) else {
             continue;
         };
+        let version = cpe::parse(&c.version);
+        if version.len() < software.min_parts {
+            continue; // reported as a coverage gap: which release runs is unknown
+        }
         let Some(corpus) = corpora.iter().find(|k| k.cpe == software.cpe) else {
             continue;
         };
@@ -156,7 +160,6 @@ pub fn audit(components: &[Component], corpora: &[Corpus], fetched: &[Fetched]) 
             continue; // reported as a coverage gap, not as a clean result
         }
 
-        let version = cpe::parse(&c.version);
         let hits: Vec<&Value> = corpus
             .items
             .iter()
@@ -278,6 +281,14 @@ pub fn coverage(components: &[Component], corpora: &[Corpus]) -> Vec<String> {
             ));
             continue;
         };
+        if cpe::parse(&c.version).len() < software.min_parts {
+            out.push(format!(
+                "{}: {} reports its version only as `{}`, which does not say which release \
+                 runs, so it was not graded",
+                software.label, c.subject, c.version
+            ));
+            continue;
+        }
         let Some(corpus) = corpora.iter().find(|k| k.cpe == software.cpe) else {
             continue;
         };
